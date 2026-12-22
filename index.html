@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Study calendar</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17233a;--line:#d5ddeb;--exam:#c2255c;--work:#1c6ed5;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121a2a;--card:#1b2538;--ink:#e8edf7;--line:#33415c;--exam:#ff7aa8;--work:#74b0ff;color-scheme:dark}}
+body{margin:0 auto;max-width:40rem;padding:1rem;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.5rem}
+form{display:flex;flex-wrap:wrap;gap:.5rem}
+#title{flex:1 1 100%}
+h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.e{display:flex;gap:.75rem;align-items:center;background:var(--card);border-left:6px solid var(--work);padding:.6rem;margin:.4rem 0;border-radius:6px}
+.e.Exam{border-color:var(--exam)}
+.e div{flex:1}
+textarea{width:100%;box-sizing:border-box}
+.nav{display:flex;justify-content:space-between;align-items:center;margin:1rem 0 .5rem}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#grid button{padding:.4rem 0;min-height:3rem}
+#grid button.today{outline:3px solid var(--ink)}
+#grid i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 1px;background:var(--work)}
+#grid i.Exam{background:var(--exam)}
+</style>
+<h1>Study calendar</h1>
+<form id="f">
+<input id="title" placeholder="Subject or task" aria-label="Subject or task" required>
+<input id="date" type="date" aria-label="Date" required>
+<input id="time" type="time" aria-label="Time">
+<select id="type" aria-label="Type"><option>Exam</option><option>Coursework</option></select>
+<button>Add</button>
+</form>
+<div class="nav"><button id="prev">Previous</button><strong id="mon"></strong><button id="next">Next</button></div>
+<div id="grid"></div>
+<p id="day" role="status">Tap a day to see what’s on. Pink dots are exams, blue dots are coursework.</p>
+<div id="list"></div>
+<h2>Import dates</h2>
+<textarea id="box" rows="4" aria-label="Dates to import" placeholder="One per line: 2027-01-15, 09:00, Exam, Maths Paper 1"></textarea>
+<button id="imp">Import</button> <span id="msg" role="status"></span>
+<script>
+let items=[];
+try{items=JSON.parse(localStorage.getItem('study'))||[]}catch(e){}
+try{if(!localStorage.getItem('seeded')){items=items.concat([{"date": "2026-12-21", "end": "2026-12-28", "time": "", "type": "Exam", "title": "Databases: MCQ and written exam"}, {"date": "2027-01-11", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework milestone"}, {"date": "2027-01-26", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework"}, {"date": "2027-01-28", "end": "2027-02-04", "time": "", "type": "Exam", "title": "Network Operating Systems: practical test (1.5 h)"}, {"date": "2027-02-02", "end": "2027-02-09", "time": "", "type": "Exam", "title": "Network Operating Systems: theory exam (2 h)"}, {"date": "2027-01-18", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework milestone"}, {"date": "2027-01-31", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework"}, {"date": "2027-02-04", "end": "2027-02-11", "time": "", "type": "Exam", "title": "Cloud and IoT: written exam"}, {"date": "2026-12-30", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 first milestone (group)"}, {"date": "2027-01-20", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 second milestone (group)"}, {"date": "2027-02-05", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 1 (group)"}, {"date": "2027-04-19", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW2 milestone (individual)"}, {"date": "2027-05-09", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 2 (individual)"}, {"date": "2027-05-31", "end": "2027-06-07", "time": "", "type": "Exam", "title": "Software Engineering: exam (2 h)"}, {"date": "2027-05-03", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: milestone"}, {"date": "2027-05-24", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: coursework"}, {"date": "2027-04-09", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: first milestone"}, {"date": "2027-04-30", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: second milestone"}, {"date": "2027-05-17", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: coursework"}, {"date": "2027-05-28", "end": "2027-06-04", "time": "", "type": "Exam", "title": "Smart Data Discovery: practical assessment"}, {"date": "2027-05-10", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework milestone"}, {"date": "2027-05-18", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework"}, {"date": "2027-06-02", "end": "2027-06-09", "time": "", "type": "Exam", "title": "Advanced Programming: written exam"}]);localStorage.setItem('study',JSON.stringify(items));localStorage.setItem('seeded','1')}}catch(e){items=[{"date": "2026-12-21", "end": "2026-12-28", "time": "", "type": "Exam", "title": "Databases: MCQ and written exam"}, {"date": "2027-01-11", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework milestone"}, {"date": "2027-01-26", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework"}, {"date": "2027-01-28", "end": "2027-02-04", "time": "", "type": "Exam", "title": "Network Operating Systems: practical test (1.5 h)"}, {"date": "2027-02-02", "end": "2027-02-09", "time": "", "type": "Exam", "title": "Network Operating Systems: theory exam (2 h)"}, {"date": "2027-01-18", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework milestone"}, {"date": "2027-01-31", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework"}, {"date": "2027-02-04", "end": "2027-02-11", "time": "", "type": "Exam", "title": "Cloud and IoT: written exam"}, {"date": "2026-12-30", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 first milestone (group)"}, {"date": "2027-01-20", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 second milestone (group)"}, {"date": "2027-02-05", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 1 (group)"}, {"date": "2027-04-19", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW2 milestone (individual)"}, {"date": "2027-05-09", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 2 (individual)"}, {"date": "2027-05-31", "end": "2027-06-07", "time": "", "type": "Exam", "title": "Software Engineering: exam (2 h)"}, {"date": "2027-05-03", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: milestone"}, {"date": "2027-05-24", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: coursework"}, {"date": "2027-04-09", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: first milestone"}, {"date": "2027-04-30", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: second milestone"}, {"date": "2027-05-17", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: coursework"}, {"date": "2027-05-28", "end": "2027-06-04", "time": "", "type": "Exam", "title": "Smart Data Discovery: practical assessment"}, {"date": "2027-05-10", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework milestone"}, {"date": "2027-05-18", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework"}, {"date": "2027-06-02", "end": "2027-06-09", "time": "", "type": "Exam", "title": "Advanced Programming: written exam"}]}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem('study',JSON.stringify(items))}catch(e){$('msg').textContent='This browser could not save your dates.'}}
+let view=new Date();view.setDate(1);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function grid(){
+  const g=$('grid'),y=view.getFullYear(),m=view.getMonth();g.textContent='';
+  $('mon').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(w=>{const c=document.createElement('small');c.textContent=w;g.append(c)});
+  for(let i=0;i<view.getDay();i++)g.append(document.createElement('span'));
+  for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
+    const k=iso(new Date(y,m,n)),on=items.filter(x=>k>=x.date&&k<=(x.end||x.date));
+    const b=document.createElement('button');b.textContent=n;b.append(document.createElement('br'));
+    on.slice(0,3).forEach(x=>{const dot=document.createElement('i');dot.className=x.type;b.append(dot)});
+    if(k===iso(new Date()))b.className='today';
+    b.setAttribute('aria-label',n+', '+on.length+' items');
+    b.onclick=()=>{$('day').textContent=n+' '+$('mon').textContent+': '+(on.map(x=>x.title).join('; ')||'nothing due')};
+    g.append(b);
+  }
+}
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);grid()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);grid()};
+function draw(){
+  grid();
+  const list=$('list');list.textContent='';
+  if(!items.length){list.textContent='No dates yet. Add one above or import a list below.';return}
+  items.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const now=new Date();now.setHours(0,0,0,0);
+  let month='';
+  items.forEach((x,i)=>{
+    const d=new Date(x.date+'T00:00');
+    const m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    if(m!==month){month=m;const h=document.createElement('h2');h.textContent=m;list.append(h)}
+    const n=Math.round((d-now)/864e5);
+    const end=x.end?new Date(x.end+'T00:00'):d;
+    const until=x.end?'until '+end.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+    const row=document.createElement('div');row.className='e '+x.type;
+    const t=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('div');
+    b.textContent=x.title;
+    s.textContent=[d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),until,x.time,x.type,end<now?'past':n<0?'open now':n===0?'today':n===1?'tomorrow':'in '+n+' days'].filter(Boolean).join(', ');
+    t.append(b,s);
+    const del=document.createElement('button');del.textContent='Delete';
+    del.onclick=()=>{items.splice(i,1);save();draw()};
+    row.append(t,del);list.append(row);
+  });
+}
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  items.push({title:$('title').value,date:$('date').value,time:$('time').value,type:$('type').value});
+  save();draw();e.target.reset();
+};
+$('imp').onclick=()=>{
+  let ok=0,bad=[];
+  $('box').value.split('\n').filter(l=>l.trim()).forEach(l=>{
+    const [date,time,type,...rest]=l.split(',').map(p=>p.trim());
+    const title=rest.join(', ');
+    if(/^\d{4}-\d\d-\d\d$/.test(date)&&title){items.push({date,time,type:/exam/i.test(type)?'Exam':'Coursework',title});ok++}
+    else bad.push(l);
+  });
+  $('box').value=bad.join('\n');
+  save();draw();
+  $('msg').textContent='Imported '+ok+(bad.length?'. Fix the lines left in the box.':'.');
+};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</html>
