@@ -23,8 +23,42 @@ textarea{width:100%;box-sizing:border-box}
 #grid button.today{outline:3px solid var(--ink)}
 #grid i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 1px;background:var(--work)}
 #grid i.Exam{background:var(--exam)}
+:root{--bg:#f6f4ff;--card:#fff;--ink:#25203f;--line:#ddd7f5;--exam:#e0487a;--work:#3b82d6}
+@media(prefers-color-scheme:dark){:root{--bg:#17142a;--card:#231f3d;--ink:#eeebff;--line:#453e70;--exam:#ff7fa8;--work:#7ab4ff}}
+header{background:#6d5bd0;color:#fff;border-radius:20px;padding:1rem;display:flex;gap:1rem;align-items:center}
+header h1{margin:0;font-size:1.4rem}
+#stk{width:96px;height:96px;object-fit:cover;border-radius:50%;background:#fff;padding:0;border:4px solid #ffd0e0;cursor:pointer}
+#grid button{border-radius:12px}
+#grid button.today{background:#6d5bd0;color:#fff;outline:0}
+#grid button.today i{background:#fff}
+#grid em{display:block;font-style:normal;font-size:.7rem;opacity:.75}
+.e{border-radius:14px}
+:root{--bg:#c6e6e3;--card:#fffaf0;--paper:#fdf0cc;--ink:#5a4033;--line:#d9bd8c;--exam:#e85d4f;--work:#3f8fc4;color-scheme:light}
+body{font-family:ui-rounded,'Comic Sans MS','Comic Neue',system-ui,sans-serif}
+#sheet{background:var(--paper);border:3px solid #8a6248;border-radius:22px;padding:1rem .7rem;box-shadow:7px 8px 0 #f4705f;margin:1.6rem 6px 1rem 0;position:relative}
+#sheet:before{content:"🐾";position:absolute;top:-22px;left:24px;font-size:1.5rem;background:#dfb98a;border:3px solid #8a6248;border-radius:50%;padding:0 .5rem}
+header{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px}
+#stk{border-radius:12px;border:4px solid #fff;box-shadow:0 2px 6px #0003;transform:rotate(-4deg)}
+input,select,button,textarea{border:2px solid var(--line);border-radius:12px}
+h1,h2,#mon{color:#c2493c}
+#grid button.today{background:#f4705f;color:#fff}
+.e{border:2px solid var(--line);border-left:8px solid var(--work)}
+.e.Exam{border-color:var(--line);border-left-color:var(--exam)}
+#all{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1.5rem 0}
+#all img{width:76px;height:76px;object-fit:cover;background:#fff;padding:4px 4px 12px;box-shadow:0 2px 6px #0003;transform:rotate(-3deg)}
+#all img:nth-child(even){transform:rotate(4deg)}
+#all img[src="s12.webp"]{width:100%;height:auto;transform:none;object-fit:contain}
+.hang{display:flex;justify-content:space-around;align-items:flex-start;margin:-1rem 0 .5rem}
+.hang span{display:flex;flex-direction:column;align-items:center;transform-origin:top;animation:sw 3s ease-in-out infinite alternate}
+.hang span:before{content:"";width:2px;height:var(--l);background:#8a6248}
+.hang img,.pin{width:52px;height:52px;object-fit:cover;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 5px #0003}
+.pin{flex:none}
+h2{display:flex;align-items:center;gap:.5rem}
+#f .pin,#day+.pin{margin-left:auto}
+@keyframes sw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.hang span{animation:none}}
 </style>
-<h1>Study calendar</h1>
+<main id="sheet"><header><input type="image" id="stk" src="s0.webp" alt="Change sticker"><div><h1>Study calendar</h1><div id="np"></div></div></header><p></p>
 <form id="f">
 <input id="title" placeholder="Subject or task" aria-label="Subject or task" required>
 <input id="date" type="date" aria-label="Date" required>
@@ -34,11 +68,13 @@ textarea{width:100%;box-sizing:border-box}
 </form>
 <div class="nav"><button id="prev">Previous</button><strong id="mon"></strong><button id="next">Next</button></div>
 <div id="grid"></div>
-<p id="day" role="status">Tap a day to see what’s on. Pink dots are exams, blue dots are coursework.</p>
+<p id="day" role="status">Tap a day to see what’s on. Red dots are exams, blue dots are coursework. Small numbers are Nepali dates.</p>
 <div id="list"></div>
 <h2>Import dates</h2>
 <textarea id="box" rows="4" aria-label="Dates to import" placeholder="One per line: 2027-01-15, 09:00, Exam, Maths Paper 1"></textarea>
 <button id="imp">Import</button> <span id="msg" role="status"></span>
+</main>
+<div id="all"></div>
 <script>
 let items=[];
 try{items=JSON.parse(localStorage.getItem('study'))||[]}catch(e){}
@@ -50,20 +86,23 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 function grid(){
   const g=$('grid'),y=view.getFullYear(),m=view.getMonth();g.textContent='';
   $('mon').textContent=view.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const p=bs(iso(new Date(y,m,1))),q=bs(iso(new Date(y,m+1,0)));if(p&&q)$('mon').textContent+=' · '+NM[p.m]+'/'+NM[q.m];
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(w=>{const c=document.createElement('small');c.textContent=w;g.append(c)});
   for(let i=0;i<view.getDay();i++)g.append(document.createElement('span'));
   for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
     const k=iso(new Date(y,m,n)),on=items.filter(x=>k>=x.date&&k<=(x.end||x.date));
-    const b=document.createElement('button');b.textContent=n;b.append(document.createElement('br'));
+    const b=document.createElement('button');b.textContent=n;const np=bs(k),em=document.createElement('em');em.textContent=np?np.d:'';b.append(em);
     on.slice(0,3).forEach(x=>{const dot=document.createElement('i');dot.className=x.type;b.append(dot)});
     if(k===iso(new Date()))b.className='today';
     b.setAttribute('aria-label',n+', '+on.length+' items');
-    b.onclick=()=>{$('day').textContent=n+' '+$('mon').textContent+': '+(on.map(x=>x.title).join('; ')||'nothing due')};
+    b.onclick=()=>{$('day').textContent=n+' '+$('mon').textContent+(np?' ('+np.t+')':'')+': '+(on.map(x=>x.title).join('; ')||'nothing due')};
     g.append(b);
   }
 }
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);grid()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);grid()};
+const BS=[["2026-01-14", 2082, 9], ["2026-02-13", 2082, 10], ["2026-03-15", 2082, 11], ["2026-04-14", 2083, 0], ["2026-05-15", 2083, 1], ["2026-06-15", 2083, 2], ["2026-07-17", 2083, 3], ["2026-08-17", 2083, 4], ["2026-09-17", 2083, 5], ["2026-10-17", 2083, 6], ["2026-11-16", 2083, 7], ["2026-12-16", 2083, 8], ["2027-01-14", 2083, 9], ["2027-02-13", 2083, 10], ["2027-03-15", 2083, 11], ["2027-04-14", 2084, 0], ["2027-05-15", 2084, 1], ["2027-06-15", 2084, 2], ["2027-07-17", 2084, 3], ["2027-08-17", 2084, 4], ["2027-09-17", 2084, 5], ["2027-10-17", 2084, 6], ["2027-11-16", 2084, 7], ["2027-12-16", 2084, 8], ["2028-01-14", 2084, 9], ["2028-02-13", 2084, 10], ["2028-03-14", 2084, 11], ["2028-04-13", 2085, 0], ["2028-05-14", 2085, 1], ["2028-06-15", 2085, 2], ["2028-07-16", 2085, 3], ["2028-08-17", 2085, 4], ["2028-09-16", 2085, 5], ["2028-10-17", 2085, 6], ["2028-11-16", 2085, 7], ["2028-12-16", 2085, 8]],NM=['Baisakh','Jestha','Asar','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+function bs(k){for(let i=BS.length-1;i>=0;i--){const [a,y,m]=BS[i];if(k>=a){const d=Math.round((Date.parse(k)-Date.parse(a))/864e5)+1;return d<=32?{y,m,d,t:d+' '+NM[m]+' '+y}:null}}return null}
 function draw(){
   grid();
   const list=$('list');list.textContent='';
@@ -74,18 +113,18 @@ function draw(){
   items.forEach((x,i)=>{
     const d=new Date(x.date+'T00:00');
     const m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
-    if(m!==month){month=m;const h=document.createElement('h2');h.textContent=m;list.append(h)}
+    if(m!==month){month=m;const h=document.createElement('h2');h.textContent=m;h.prepend(pin(i+2));list.append(h)}
     const n=Math.round((d-now)/864e5);
     const end=x.end?new Date(x.end+'T00:00'):d;
     const until=x.end?'until '+end.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
     const row=document.createElement('div');row.className='e '+x.type;
     const t=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('div');
     b.textContent=x.title;
-    s.textContent=[d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),until,x.time,x.type,end<now?'past':n<0?'open now':n===0?'today':n===1?'tomorrow':'in '+n+' days'].filter(Boolean).join(', ');
+    s.textContent=[d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),bs(x.date)?.t,until,x.time,x.type,end<now?'past':n<0?'open now':n===0?'today':n===1?'tomorrow':'in '+n+' days'].filter(Boolean).join(', ');
     t.append(b,s);
     const del=document.createElement('button');del.textContent='Delete';
     del.onclick=()=>{items.splice(i,1);save();draw()};
-    row.append(t,del);list.append(row);
+    row.append(pin(i),t,del);list.append(row);
   });
 }
 $('f').onsubmit=e=>{
@@ -105,6 +144,14 @@ $('imp').onclick=()=>{
   save();draw();
   $('msg').textContent='Imported '+ok+(bad.length?'. Fix the lines left in the box.':'.');
 };
+let si=1;const show=()=>$('stk').src='s'+si+'.webp';
+$('stk').onclick=()=>{si=(si+1)%16;show()};show();
+for(let i=0;i<16;i++){const g=new Image();g.src='s'+i+'.webp';g.alt='';$('all').append(g)}
+const tb=bs(iso(new Date()));$('np').textContent=tb?'Today: '+tb.t:'';
+function pin(i){const g=new Image();g.src='s'+(i%16===12?13:i%16)+'.webp';g.alt='';g.className='pin';return g}
+function hang(ids){const r=document.createElement('div');r.className='hang';r.setAttribute('aria-hidden','true');ids.forEach((i,j)=>{const w=document.createElement('span');w.style.setProperty('--l',[22,44,30,50][j%4]+'px');w.style.animationDelay=-j+'s';const g=pin(i);g.className='';w.append(g);r.append(w)});return r}
+$('f').before(hang([0,2,3,5]));$('list').before(hang([6,8,9,14]));$('box').after(hang([10,11,15,7]));
+$('f').append(pin(4));$('day').after(pin(13));
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
