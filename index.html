@@ -57,29 +57,65 @@ h2{display:flex;align-items:center;gap:.5rem}
 #f .pin,#day+.pin{margin-left:auto}
 @keyframes sw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.hang span{animation:none}}
+[hidden]{display:none!important}
+body{overflow-x:hidden;touch-action:pan-y pinch-zoom;min-height:100vh}
+body.tt{background:#2e2a5c}
+#tt{--card:#fff;--line:#c9c2f0;--ink:#25203f;--work:#3b82d6;--exam:#e0487a;color:var(--ink);background:#ece9ff;border-radius:22px;padding:1rem .7rem;margin:1.6rem 0 1rem}
+#tt header{background:#6d5bd0;border:0;color:#fff;display:block}
+#tt h1{color:#fff}
+.dots{display:flex;justify-content:center;gap:.6rem;margin:.5rem 0}
+.dots button{width:14px;height:14px;padding:0;border-radius:50%;background:#fff;border:2px solid #8a6248;cursor:pointer}
+.dots button[aria-current=true]{background:#f4705f}
+.in{animation:in .25s ease-out}
+@keyframes in{from{transform:translateX(var(--from))}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.in{animation:none}}
+#tt h2{margin:1.2rem 0 .4rem}
+.c{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--work);border-radius:14px;padding:.6rem .7rem;margin:.4rem 0}
+.c.Lecture{border-left-color:var(--exam)}
+.c.Workshop{border-left-color:#5a9e5a}
+.c strong,.c div{display:block}
+#other{flex:1 1 100%}
+#grid i.Other{background:#8a6fc2}
+#grid i.Fire{background:#ff5a1f}
+.e.Other{border-left-color:#8a6fc2}
+#grid button.Fire,.e.Fire{border-color:#ff4a1c;animation:fire .7s ease-in-out infinite alternate}
+#grid button.Water,.e.Water{border-color:#1e9bd7;animation:water 1.8s ease-in-out infinite alternate}
+#grid button.Fire:not(.today){background:linear-gradient(#fffaf0 35%,#ffc46b);color:#5a1d00}
+#grid button.Water:not(.today){background:linear-gradient(#fffaf0 35%,#9fdcf5);color:#0d3b55}
+@keyframes fire{from{box-shadow:0 0 4px 1px #ff3b1f}to{box-shadow:0 -3px 14px 4px #ff9a1f}}
+@keyframes water{from{box-shadow:0 0 3px 1px #35b7e8}to{box-shadow:0 3px 12px 4px #7ad3f5}}
+@media(prefers-reduced-motion:reduce){#grid button.Fire,.e.Fire,#grid button.Water,.e.Water{animation:none;box-shadow:0 0 8px 3px currentColor}}
 </style>
-<main id="sheet"><header><input type="image" id="stk" src="s0.webp" alt="Change sticker"><div><h1>Study calendar</h1><div id="np"></div></div></header><p></p>
+<nav class="dots" aria-label="Screens"><button id="tcal" aria-label="Calendar" aria-current="true"></button><button id="ttt" aria-label="Timetable"></button></nav>
+<main id="sheet"><header><input type="image" id="stk" src="s0.webp" alt="Change sticker"><div><h1>Study calendar</h1><div id="np"></div></div></header>
+<p></p>
+<div id="cal">
 <form id="f">
 <input id="title" placeholder="Subject or task" aria-label="Subject or task" required>
 <input id="date" type="date" aria-label="Date" required>
 <input id="time" type="time" aria-label="Time">
-<select id="type" aria-label="Type"><option>Exam</option><option>Coursework</option></select>
+<select id="type" aria-label="Type"><option>Exam</option><option>Coursework</option><option value="Fire">🔥 Important day</option><option value="Water">💧 Water day</option><option value="Other">Other</option></select>
+<input id="other" placeholder="Write anything, or leave blank" aria-label="Your own type" hidden>
 <button>Add</button>
 </form>
 <div class="nav"><button id="prev">Previous</button><strong id="mon"></strong><button id="next">Next</button></div>
 <div id="grid"></div>
-<p id="day" role="status">Tap a day to see what’s on. Red dots are exams, blue dots are coursework. Small numbers are Nepali dates.</p>
+<p id="day" role="status">Tap a day to see what’s on. Red dots are exams, blue dots are coursework. Important days glow like fire, water days glow blue. Small numbers are Nepali dates.</p>
 <div id="list"></div>
 <h2>Import dates</h2>
 <textarea id="box" rows="4" aria-label="Dates to import" placeholder="One per line: 2027-01-15, 09:00, Exam, Maths Paper 1"></textarea>
 <button id="imp">Import</button> <span id="msg" role="status"></span>
+</div>
 </main>
+<main id="tt" hidden><header><h1>Class timetable</h1><div>BSc (Hons) Computing, L2C10</div></header><p>Red is lecture, blue is tutorial, green is workshop.</p></main>
 <div id="all"></div>
 <script>
 let items=[];
 try{items=JSON.parse(localStorage.getItem('study'))||[]}catch(e){}
 try{if(!localStorage.getItem('seeded')){items=items.concat([{"date": "2026-12-21", "end": "2026-12-28", "time": "", "type": "Exam", "title": "Databases: MCQ and written exam"}, {"date": "2027-01-11", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework milestone"}, {"date": "2027-01-26", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework"}, {"date": "2027-01-28", "end": "2027-02-04", "time": "", "type": "Exam", "title": "Network Operating Systems: practical test (1.5 h)"}, {"date": "2027-02-02", "end": "2027-02-09", "time": "", "type": "Exam", "title": "Network Operating Systems: theory exam (2 h)"}, {"date": "2027-01-18", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework milestone"}, {"date": "2027-01-31", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework"}, {"date": "2027-02-04", "end": "2027-02-11", "time": "", "type": "Exam", "title": "Cloud and IoT: written exam"}, {"date": "2026-12-30", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 first milestone (group)"}, {"date": "2027-01-20", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 second milestone (group)"}, {"date": "2027-02-05", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 1 (group)"}, {"date": "2027-04-19", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW2 milestone (individual)"}, {"date": "2027-05-09", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 2 (individual)"}, {"date": "2027-05-31", "end": "2027-06-07", "time": "", "type": "Exam", "title": "Software Engineering: exam (2 h)"}, {"date": "2027-05-03", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: milestone"}, {"date": "2027-05-24", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: coursework"}, {"date": "2027-04-09", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: first milestone"}, {"date": "2027-04-30", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: second milestone"}, {"date": "2027-05-17", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: coursework"}, {"date": "2027-05-28", "end": "2027-06-04", "time": "", "type": "Exam", "title": "Smart Data Discovery: practical assessment"}, {"date": "2027-05-10", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework milestone"}, {"date": "2027-05-18", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework"}, {"date": "2027-06-02", "end": "2027-06-09", "time": "", "type": "Exam", "title": "Advanced Programming: written exam"}]);localStorage.setItem('study',JSON.stringify(items));localStorage.setItem('seeded','1')}}catch(e){items=[{"date": "2026-12-21", "end": "2026-12-28", "time": "", "type": "Exam", "title": "Databases: MCQ and written exam"}, {"date": "2027-01-11", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework milestone"}, {"date": "2027-01-26", "end": "", "time": "", "type": "Coursework", "title": "Databases: coursework"}, {"date": "2027-01-28", "end": "2027-02-04", "time": "", "type": "Exam", "title": "Network Operating Systems: practical test (1.5 h)"}, {"date": "2027-02-02", "end": "2027-02-09", "time": "", "type": "Exam", "title": "Network Operating Systems: theory exam (2 h)"}, {"date": "2027-01-18", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework milestone"}, {"date": "2027-01-31", "end": "", "time": "", "type": "Coursework", "title": "Cloud and IoT: group coursework"}, {"date": "2027-02-04", "end": "2027-02-11", "time": "", "type": "Exam", "title": "Cloud and IoT: written exam"}, {"date": "2026-12-30", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 first milestone (group)"}, {"date": "2027-01-20", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW1 second milestone (group)"}, {"date": "2027-02-05", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 1 (group)"}, {"date": "2027-04-19", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: CW2 milestone (individual)"}, {"date": "2027-05-09", "end": "", "time": "", "type": "Coursework", "title": "Software Engineering: coursework 2 (individual)"}, {"date": "2027-05-31", "end": "2027-06-07", "time": "", "type": "Exam", "title": "Software Engineering: exam (2 h)"}, {"date": "2027-05-03", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: milestone"}, {"date": "2027-05-24", "end": "", "time": "", "type": "Coursework", "title": "Professional and Ethical Issues: coursework"}, {"date": "2027-04-09", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: first milestone"}, {"date": "2027-04-30", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: second milestone"}, {"date": "2027-05-17", "end": "", "time": "", "type": "Coursework", "title": "Smart Data Discovery: coursework"}, {"date": "2027-05-28", "end": "2027-06-04", "time": "", "type": "Exam", "title": "Smart Data Discovery: practical assessment"}, {"date": "2027-05-10", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework milestone"}, {"date": "2027-05-18", "end": "", "time": "", "type": "Coursework", "title": "Advanced Programming: group coursework"}, {"date": "2027-06-02", "end": "2027-06-09", "time": "", "type": "Exam", "title": "Advanced Programming: written exam"}]}
 const $=id=>document.getElementById(id);
+const kind=t=>['Exam','Coursework','Fire','Water'].includes(t)?t:'Other';
+const label=t=>t==='Fire'?'🔥 Important day':t==='Water'?'💧 Water day':t;
 function save(){try{localStorage.setItem('study',JSON.stringify(items))}catch(e){$('msg').textContent='This browser could not save your dates.'}}
 let view=new Date();view.setDate(1);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -92,8 +128,9 @@ function grid(){
   for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
     const k=iso(new Date(y,m,n)),on=items.filter(x=>k>=x.date&&k<=(x.end||x.date));
     const b=document.createElement('button');b.textContent=n;const np=bs(k),em=document.createElement('em');em.textContent=np?np.d:'';b.append(em);
-    on.slice(0,3).forEach(x=>{const dot=document.createElement('i');dot.className=x.type;b.append(dot)});
-    if(k===iso(new Date()))b.className='today';
+    on.slice(0,3).forEach(x=>{const dot=document.createElement('i');dot.className=kind(x.type);b.append(dot)});
+    if(k===iso(new Date()))b.classList.add('today');
+    if(on.some(x=>x.type==='Fire'))b.classList.add('Fire');else if(on.some(x=>x.type==='Water'))b.classList.add('Water');
     b.setAttribute('aria-label',n+', '+on.length+' items');
     b.onclick=()=>{$('day').textContent=n+' '+$('mon').textContent+(np?' ('+np.t+')':'')+': '+(on.map(x=>x.title).join('; ')||'nothing due')};
     g.append(b);
@@ -117,10 +154,10 @@ function draw(){
     const n=Math.round((d-now)/864e5);
     const end=x.end?new Date(x.end+'T00:00'):d;
     const until=x.end?'until '+end.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
-    const row=document.createElement('div');row.className='e '+x.type;
+    const row=document.createElement('div');row.className='e '+kind(x.type);
     const t=document.createElement('div'),b=document.createElement('strong'),s=document.createElement('div');
     b.textContent=x.title;
-    s.textContent=[d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),bs(x.date)?.t,until,x.time,x.type,end<now?'past':n<0?'open now':n===0?'today':n===1?'tomorrow':'in '+n+' days'].filter(Boolean).join(', ');
+    s.textContent=[d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),bs(x.date)?.t,until,x.time,label(x.type),end<now?'past':n<0?'open now':n===0?'today':n===1?'tomorrow':'in '+n+' days'].filter(Boolean).join(', ');
     t.append(b,s);
     const del=document.createElement('button');del.textContent='Delete';
     del.onclick=()=>{items.splice(i,1);save();draw()};
@@ -129,15 +166,15 @@ function draw(){
 }
 $('f').onsubmit=e=>{
   e.preventDefault();
-  items.push({title:$('title').value,date:$('date').value,time:$('time').value,type:$('type').value});
-  save();draw();e.target.reset();
+  items.push({title:$('title').value,date:$('date').value,time:$('time').value,type:$('type').value==='Other'?$('other').value.trim():$('type').value});
+  save();draw();e.target.reset();$('other').hidden=true;
 };
 $('imp').onclick=()=>{
   let ok=0,bad=[];
   $('box').value.split('\n').filter(l=>l.trim()).forEach(l=>{
     const [date,time,type,...rest]=l.split(',').map(p=>p.trim());
     const title=rest.join(', ');
-    if(/^\d{4}-\d\d-\d\d$/.test(date)&&title){items.push({date,time,type:/exam/i.test(type)?'Exam':'Coursework',title});ok++}
+    if(/^\d{4}-\d\d-\d\d$/.test(date)&&title){items.push({date,time,type:/^exam$/i.test(type)?'Exam':/^coursework$/i.test(type)?'Coursework':/^(important|fire)/i.test(type)?'Fire':/^water/i.test(type)?'Water':type,title});ok++}
     else bad.push(l);
   });
   $('box').value=bad.join('\n');
@@ -147,12 +184,58 @@ $('imp').onclick=()=>{
 let si=1;const show=()=>$('stk').src='s'+si+'.webp';
 $('stk').onclick=()=>{si=(si+1)%16;show()};show();
 for(let i=0;i<16;i++){const g=new Image();g.src='s'+i+'.webp';g.alt='';$('all').append(g)}
-const tb=bs(iso(new Date()));$('np').textContent=tb?'Today: '+tb.t:'';
+const tb=bs(iso(new Date()));$('np').textContent='Today: '+new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+if(tb){const n=document.createElement('div');n.textContent='Nepali: '+tb.t;$('np').append(n)}
+$('type').onchange=()=>{$('other').hidden=$('type').value!=='Other'};
 function pin(i){const g=new Image();g.src='s'+(i%16===12?13:i%16)+'.webp';g.alt='';g.className='pin';return g}
 function hang(ids){const r=document.createElement('div');r.className='hang';r.setAttribute('aria-hidden','true');ids.forEach((i,j)=>{const w=document.createElement('span');w.style.setProperty('--l',[22,44,30,50][j%4]+'px');w.style.animationDelay=-j+'s';const g=pin(i);g.className='';w.append(g);r.append(w)});return r}
 $('f').before(hang([0,2,3,5]));$('list').before(hang([6,8,9,14]));$('box').after(hang([10,11,15,7]));
 $('f').append(pin(4));$('day').after(pin(13));
 draw();
+const DB=['CC5051NT','Databases'],NOS=['CT5052NT','Network Operating System'],IOT=['CS5053NT','The Cloud Computing and the Internet of Things'],SE=['CS5002NT','Software Engineering'];
+const A='08:00 AM - 09:30 AM',B='10:30 AM - 12:00 PM',C='12:30 PM - 02:00 PM',D='02:30 PM - 04:00 PM',G='LT-01 Guildhall, UK Block, level 2',T=(r,l)=>r+', Tower Block, level '+l;
+// [weekday (0 = Sunday), time, type, module, lecturer, room]
+const TT=[
+[0,A,'Tutorial',DB,'Mr. Aashish Kafle',T('TR-07 Begnas',4)],
+[0,B,'Workshop',NOS,'Ms. Kritika Chaudhary',T('Lab-03 Gosainkunda',4)],
+[1,A,'Workshop',DB,'Mr. Aashish Kafle',T('TR-08 Tilicho',4)],
+[1,B,'Workshop',SE,'Mr. Karan Bastola',T('TR-08 Tilicho',4)],
+[2,A,'Lecture',DB,'Mr. Ajayraj Bhattarai',G],
+[2,B,'Lecture',NOS,'Mr. Sujan Subedi',G],
+[3,C,'Lecture',IOT,'Mr. Anish Pandit',G],
+[3,D,'Lecture',SE,'Mr. Amit Shrestha',G],
+[4,C,'Tutorial',IOT,'Mr. Ishan Kafle',T('TR-08 Tilicho',4)],
+[4,D,'Tutorial',NOS,'Ms. Kritika Chaudhary',T('TR-08 Tilicho',4)],
+[5,C,'Workshop',IOT,'Mr. Ishan Kafle',T('Lab-04 Dhaulagiri',5)],
+[5,D,'Tutorial',SE,'Mr. Karan Bastola',T('TR-12 Annapurna',5)]];
+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach((name,w)=>{
+  const h=document.createElement('h2'),today=w===new Date().getDay();
+  h.textContent=name+(today?' (today)':'');h.prepend(pin(w+1));$('tt').append(h);
+  const rows=TT.filter(x=>x[0]===w);
+  if(!rows.length){const p=document.createElement('p');p.textContent='No classes.';$('tt').append(p)}
+  rows.forEach(([,time,type,[code,title],who,room])=>{
+    const c=document.createElement('div');c.className='c '+type;
+    [['strong',title],['div',time+', '+type],['div',room],['div',who+', '+code]].forEach(([tag,text])=>{const e=document.createElement(tag);e.textContent=text;c.append(e)});
+    $('tt').append(c);
+  });
+});
+let onTT=false;
+function swipe(t){
+  if(t===onTT)return;onTT=t;
+  $('sheet').hidden=$('all').hidden=t;$('tt').hidden=!t;
+  document.body.classList.toggle('tt',t);
+  $('tcal').setAttribute('aria-current',!t);$('ttt').setAttribute('aria-current',t);
+  const p=$(t?'tt':'sheet');p.style.setProperty('--from',t?'100%':'-100%');p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
+  scrollTo(0,0);
+}
+$('tcal').onclick=()=>swipe(false);$('ttt').onclick=()=>swipe(true);
+let start=null;
+addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('input:not([type=image]),textarea,select')?e.touches[0]:null},{passive:true});
+addEventListener('touchend',e=>{
+  if(!start)return;
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;start=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy))swipe(dx<0);
+},{passive:true});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </html>
